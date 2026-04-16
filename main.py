@@ -18,7 +18,7 @@ from mqtt_local import config
 import uasyncio as asyncio
 import dht, machine
 import ubinascii
-import ujson as json  # Importamos para el JSON
+import ujson as json  # Libreria para JSON
 import os
 
 # Obtención del ID único del dispositivo
@@ -73,7 +73,7 @@ sensor = dht.DHT22(machine.Pin(15))
 rele = machine.Pin(16, machine.Pin.OUT, value=rele_estado)
 
 async def destello_led():
-    # En la Pico W, el pin se identifica como "LED"
+    # Destello del LED onboard
     led = machine.Pin("LED", machine.Pin.OUT)
     print("Ejecutando destello...")
     for _ in range(15): # Hará 15 ciclos (aprox 3 segundos)
@@ -98,7 +98,7 @@ async def messages(client):  # Respond to incoming messages
                 setpoint = nuevo_val
                 guardar_configuracion()
                 print(f"Setpoint validado: {setpoint}")
-                if modo == 1: # Si estamos en auto, re-evaluamos inmediatamente
+                if modo == 1: # Si esta en auto, se re-evalua inmediatamente
                     sensor.measure() 
                     rele.value(0 if sensor.temperature() > setpoint else 1)
             except ValueError:
@@ -125,7 +125,7 @@ async def messages(client):  # Respond to incoming messages
                     modo = nuevo_val
                     guardar_configuracion()
                     print(f"Modo validado: {modo} ({'Manual' if modo == 0 else 'Automático'})")
-                    if modo == 1: # Si estamos en auto, re-evaluamos inmediatamente
+                    if modo == 1: # Si esta en auto, se re-evalua inmediatamente
                         sensor.measure() 
                         rele.value(0 if sensor.temperature() > setpoint else 1)
                 else:
@@ -135,7 +135,7 @@ async def messages(client):  # Respond to incoming messages
 
         # Validación de RELE (0 o 1)
         elif t == TOPIC_RELE:
-            if modo == 0: # Solo si estamos en manual
+            if modo == 0: # Solo si esta en manual
                 try:
                     nuevo_val = int(m)
                     if nuevo_val in (0, 1):
@@ -146,7 +146,7 @@ async def messages(client):  # Respond to incoming messages
                     else:
                         print("Error: Relé debe ser 0 o 1.")
                 except ValueError:
-                    print("Error: Valor de relé no numérico.")
+                    print("Error: Valor de relé debe ser  0 o 1.")
             else:
                 print("Comando relé ignorado: Modo Automático activo.")
 
@@ -154,7 +154,7 @@ async def messages(client):  # Respond to incoming messages
         elif t == TOPIC_DESTELLO:
             if m == "destello":
                 asyncio.create_task(destello_led())
-                print("Comando 'destello' procesado en segundo plano")
+                print("Comando 'destello' procesado")
             else:
                 print("Error: Comando destello no reconocido.")
         
@@ -175,7 +175,7 @@ async def up(client):  # Respond to connectivity being (re)established
 async def main(client):
     try:
         await client.connect()
-        # Lanzamos las tareas de fondo
+        # Lanza las tareas de fondo
         for coroutine in (up, messages):
             asyncio.create_task(coroutine(client))
         
@@ -186,14 +186,14 @@ async def main(client):
                 h = sensor.humidity()
                 
                 if modo == 1:  # Modo Automático
-                    # Si la temperatura supera el setpoint, encendemos (0)
+                    # Si la temperatura supera el setpoint, se enciende el rele (0)
                     nuevo_estado = 0 if t > setpoint else 1
-                    if nuevo_estado != rele.value(): # Solo actuamos si hay cambio
+                    if nuevo_estado != rele.value(): # Solo actua si hay cambio
                         rele.value(nuevo_estado)
                         rele_estado = nuevo_estado
                         print(f"Auto-Control: Relé {'Encendido' if rele_estado == 0 else 'Apagado'}")
 
-                # Creamos el diccionario para el JSON
+                # Crea el diccionario para el JSON a publicar
                 valores = {
                     "temperatura": t,
                     "humedad": h,
@@ -202,7 +202,7 @@ async def main(client):
                     "modo": 'Auto' if modo == 1 else 'Manual'
                 }
                 
-                # Convertimos a string JSON y publicamos
+                # Convierte a JSON y se publica
                 mensaje_json = json.dumps(valores)
                 await client.publish(TOPIC_ESTADO, mensaje_json, qos=1)
                 
@@ -211,7 +211,7 @@ async def main(client):
             except OSError:
                 print("Error leyendo sensor DHT22")
 
-            # Esperamos el tiempo definido en 'periodo'
+            # Espera del tiempo definido en 'periodo'
             await asyncio.sleep(periodo)
             
     except asyncio.CancelledError:
@@ -220,7 +220,7 @@ async def main(client):
 # Define configuration
 config["queue_len"] = 3
 config['ssl'] = True
-config['client_id'] = id_disp # Usamos el ID real del chip
+config['client_id'] = id_disp # Usa el ID real del chip
 
 # Set up client
 MQTTClient.DEBUG = True  # Optional
