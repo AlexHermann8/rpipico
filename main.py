@@ -117,21 +117,22 @@ async def messages(client):  # Respond to incoming messages
             except ValueError:
                 print("Error: Periodo debe ser un número entero.")
 
-        # Validación de MODO (0 o 1)
+        # Validación de MODO (manual o auto)
         elif t == TOPIC_MODO:
-            try:
-                nuevo_val = int(m)
-                if nuevo_val in (0, 1):
-                    modo = nuevo_val
-                    guardar_configuracion()
-                    print(f"Modo validado: {modo} ({'Manual' if modo == 0 else 'Automático'})")
-                    if modo == 1: # Si esta en auto, se re-evalua inmediatamente
-                        sensor.measure() 
-                        rele.value(0 if sensor.temperature() > setpoint else 1)
-                else:
-                    print("Error: Modo debe ser 0 (Manual) o 1 (Auto).")
-            except ValueError:
-                print("Error: Modo inválido.")
+            nuevo_val = m
+            if nuevo_val == 'auto':
+                modo = 1
+            elif nuevo_val == 'manual':
+                modo = 0
+            else:
+                print("Error: Modo debe ser 'auto' o 'manual'.")
+            guardar_configuracion()
+            print(f"Modo validado: {modo} ({'Manual' if modo == 0 else 'Automático'})")
+            if modo == 1: # Si esta en auto, se re-evalua inmediatamente
+                sensor.measure() 
+                rele.value(0 if sensor.temperature() > setpoint else 1)
+            else:
+                print("Error: Modo debe ser 0 (Manual) o 1 (Auto).")
 
         # Validación de RELE (0 o 1)
         elif t == TOPIC_RELE:
