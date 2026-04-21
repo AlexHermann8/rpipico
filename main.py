@@ -72,8 +72,8 @@ sensor = dht.DHT22(machine.Pin(15))
 # Configuramos el pin del relé
 rele = machine.Pin(16, machine.Pin.OUT, value=rele_estado)
 
+# Destello del LED onboard
 async def destello_led():
-    # Destello del LED onboard
     led = machine.Pin("LED", machine.Pin.OUT)
     print("Ejecutando destello...")
     for _ in range(15): # Hará 15 ciclos (aprox 3 segundos)
